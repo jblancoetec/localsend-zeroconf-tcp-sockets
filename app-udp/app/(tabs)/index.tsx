@@ -1,15 +1,17 @@
 import { Image } from "expo-image";
-import { Platform, StyleSheet } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
 
 import { HelloWave } from "@/components/hello-wave";
 import ParallaxScrollView from "@/components/parallax-scroll-view";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Link } from "expo-router";
-import { useDispositivos } from "@/hooks/use-zeroconf";
+import { useDevices } from "@/hooks/use-zeroconf";
 
 export default function HomeScreen() {
-  const { dispositivos } = useDispositivos();
+  const { devices, isScanning, error, startScan } = useDevices();
+
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: "#A1CEDC", dark: "#1D3D47" }}
@@ -25,14 +27,66 @@ export default function HomeScreen() {
         <HelloWave />
       </ThemedView>
 
-      <ThemedView style={styles.titleContainer}>
-        {dispositivos.length > 0 &&
-          dispositivos.map((dispositivo) => (
-            <ThemedText key={dispositivo.ip} type="defaultSemiBold">
-              {dispositivo.nombre}
-            </ThemedText>
-          ))}
+      <ThemedView style={styles.section}>
+        <ThemedView style={styles.sectionHeader}>
+          <ThemedText type="subtitle">Discovered Devices</ThemedText>
+          <Pressable onPress={startScan} disabled={isScanning}>
+            <MaterialIcons
+              name={isScanning ? "refresh" : "refresh"}
+              size={24}
+              color={isScanning ? "#888" : "#007AFF"}
+              style={isScanning ? styles.spinning : undefined}
+            />
+          </Pressable>
+        </ThemedView>
+
+        {isScanning && devices.length === 0 && (
+          <ThemedView style={styles.centerContent}>
+            <ActivityIndicator size="small" />
+            <ThemedText style={styles.marginTop}>Scanning...</ThemedText>
+          </ThemedView>
+        )}
+
+        {error && (
+          <ThemedView style={styles.errorContainer}>
+            <MaterialIcons name="error-outline" size={20} color="#FF3B30" />
+            <ThemedText style={styles.errorText}>{error}</ThemedText>
+          </ThemedView>
+        )}
+
+        {devices.length > 0 ? (
+          <ThemedView style={styles.deviceList}>
+            {devices.map((device, index) => (
+              <ThemedView
+                key={`${device.name}-${device.ip}`}
+                style={[
+                  styles.deviceItem,
+                  index < devices.length - 1 && styles.deviceItemBorder,
+                ]}
+              >
+                <MaterialIcons
+                  name="devices-other"
+                  size={24}
+                  color="#007AFF"
+                />
+                <View style={styles.deviceInfo}>
+                  <ThemedText type="defaultSemiBold">{device.name}</ThemedText>
+                  <ThemedText type="default" style={styles.deviceIp}>
+                    {device.ip}
+                    {device.port ? `:${device.port}` : ""}
+                  </ThemedText>
+                </View>
+                <MaterialIcons name="chevron-right" size={24} color="#888" />
+              </ThemedView>
+            ))}
+          </ThemedView>
+        ) : !isScanning && !error ? (
+          <ThemedText style={styles.noDevices}>
+            No devices found. Tap refresh to scan again.
+          </ThemedText>
+        ) : null}
       </ThemedView>
+
       <ThemedView style={styles.stepContainer}>
         <ThemedText type="subtitle">Step 1: Try it</ThemedText>
         <ThemedText>
@@ -103,6 +157,66 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  section: {
+    marginVertical: 16,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  centerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 16,
+  },
+  marginTop: {
+    marginTop: 4,
+  },
+  errorContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+    backgroundColor: "#FF3B3010",
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  errorText: {
+    color: "#FF3B30",
+    flex: 1,
+  },
+  deviceList: {
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  deviceItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    gap: 12,
+  },
+  deviceItemBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5E5E550",
+  },
+  deviceInfo: {
+    flex: 1,
+  },
+  deviceIp: {
+    color: "#888",
+    marginTop: 2,
+  },
+  noDevices: {
+    color: "#888",
+    textAlign: "center",
+    paddingVertical: 16,
+  },
+  spinning: {
+    opacity: 0.5,
   },
   stepContainer: {
     gap: 8,
